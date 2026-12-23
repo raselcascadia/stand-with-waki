@@ -230,6 +230,11 @@ button {
   margin: 0;
 }
 
+.intro strong {
+  color: #263e39;
+  font-weight: 700;
+}
+
 .hero-actions {
   display: flex;
   align-items: center;

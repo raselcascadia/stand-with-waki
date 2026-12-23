@@ -66,8 +66,11 @@ const text = {
         <em>অনেকটা আশা।</em>
       </>
     ),
-    intro:
-      "আমাদের বন্ধু Waki As Sami-এর মা Stage IIIB স্তনক্যানসারের সঙ্গে লড়ছেন। তাঁর অস্ত্রোপচার ও পরবর্তী চিকিৎসার জন্য পাশে দাঁড়ান। ১৫ জানুয়ারির প্রথম লক্ষ্য ৳১২ লাখ পূরণে আপনার সহায়তা প্রয়োজন।",
+    intro: (
+      <>
+        আমাদের বন্ধু <strong>Waki As Sami</strong>-এর মা <strong>Stage IIIB স্তনক্যানসারের</strong> সঙ্গে লড়ছেন। তাঁর অস্ত্রোপচার ও পরবর্তী চিকিৎসার জন্য পাশে দাঁড়ান। <strong>১৫ জানুয়ারির প্রথম লক্ষ্য ৳১২ লাখ</strong> পূরণে আপনার সহায়তা প্রয়োজন।
+      </>
+    ),
     storyHeading: "গল্প",
     storyLead: "আমাদের বন্ধুর পাশে,\nতাঁর মায়ের জন্য।",
     aboutSummary: (
@@ -149,8 +152,11 @@ const text = {
         <em>A lot of hope.</em>
       </>
     ),
-    intro:
-      "Our friend Waki As Sami’s mother is battling Stage IIIB breast cancer. Stand with his family for her surgery and ongoing treatment. Every contribution brings us closer to our Jan 15 goal of ৳12 lakh.",
+    intro: (
+      <>
+        Our friend <strong>Waki As Sami</strong>’s mother is battling <strong>Stage IIIB breast cancer</strong>. Stand with his family for her surgery and ongoing treatment. Every contribution brings us closer to our <strong>Jan 15 goal of ৳12 lakh</strong>.
+      </>
+    ),
     storyHeading: "Story",
     storyLead: "Beside our friend.\nFor his mother.",
     aboutSummary: (
