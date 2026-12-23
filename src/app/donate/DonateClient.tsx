@@ -8,11 +8,9 @@ import {
   CampaignRequestError,
   DONOR_DETAILS_URL,
   Icon,
-  MILESTONE_GOAL,
   SiteHeader,
   UUID,
   api,
-  computeTotalRaised,
   detailsKey,
   formatMoney,
   normalizeDigits,
@@ -477,13 +475,6 @@ export default function DonateClient() {
     }
   };
 
-  const totalRaised = computeTotalRaised(summary);
-  const serverGoal = summary ? Number(summary.goal) : 0;
-  const goal =
-    Number.isFinite(serverGoal) && serverGoal >= MILESTONE_GOAL
-      ? serverGoal
-      : MILESTONE_GOAL;
-
   return (
     <>
       <SiteHeader
@@ -498,15 +489,6 @@ export default function DonateClient() {
             ← {t.backAppeal}
           </Link>
           <h1>{t.fundTitle}</h1>
-          <p className="donate-page-meta">
-            {lang === "bn"
-              ? `সংগৃহীত ${money(totalRaised)} · লক্ষ্য ${money(
-                  goal
-                )} · ১৫ জানু ২০২৭`
-              : `Raised ${money(totalRaised)} · Target ${money(
-                  goal
-                )} · 15 Jan 2027`}
-          </p>
         </div>
 
         <aside id="donate" className="donation-card" aria-label={t.fundTitle}>

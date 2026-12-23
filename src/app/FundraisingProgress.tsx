@@ -75,7 +75,6 @@ export default function FundraisingProgress({
           </svg>
           <div className="fund-ring-label">
             <strong>{percentageText}</strong>
-            <span>{lang === "bn" ? "সংগৃহীত" : "Funded"}</span>
           </div>
         </div>
         <div className="fund-summary">

@@ -259,7 +259,9 @@ export function SiteHeader({
         <span>
           Stand with Waki
           <small>
-            {lang === "bn" ? "মায়ের চিকিৎসা সহায়তা" : "A mother’s treatment fund"}
+            {lang === "bn"
+              ? "একজন মায়ের চিকিৎসায় সহায়তা"
+              : "A mother’s treatment fund"}
           </small>
         </span>
       </Link>

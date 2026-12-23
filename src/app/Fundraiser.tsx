@@ -71,6 +71,7 @@ const text = {
         আমাদের বন্ধু <strong>Waki As Sami</strong>-এর মা <strong>Stage IIIB স্তনক্যানসারের</strong> সঙ্গে লড়ছেন। তাঁর অস্ত্রোপচার ও পরবর্তী চিকিৎসার জন্য পাশে দাঁড়ান। <strong>১৫ জানুয়ারির প্রথম লক্ষ্য ৳১২ লাখ</strong> পূরণে আপনার সহায়তা প্রয়োজন।
       </>
     ),
+    small: "কোনো অনুদানই ছোট নয়। প্রতিটি সহযোগিতাই মূল্যবান।",
     storyHeading: "গল্প",
     storyLead: "আমাদের বন্ধুর পাশে,\nতাঁর মায়ের জন্য।",
     aboutSummary: (
@@ -116,7 +117,6 @@ const text = {
     othersLabel: "অন্যান্য / CSEDU প্রতিনিধি",
     repName: "Dip Durlov",
     repDetails: "CSE, ঢাকা বিশ্ববিদ্যালয় · ২৭তম ব্যাচ",
-    call: "Waki-কে কল করুন",
     faqHeading: "প্রশ্ন",
     faqLead: "সহজ ও পরিষ্কার উত্তর",
     faq1: "এই পেজের হিসাব কীভাবে আপডেট হয়?",
@@ -140,7 +140,8 @@ const text = {
       "হ্যাঁ। পেমেন্ট সম্পন্ন হলে তথ্য দেওয়ার ঐচ্ছিক ফর্ম আসবে—চাইলে তথ্য দিতে পারেন অথবা Skip করতে পারেন। কোনো ব্যক্তিগত তথ্য প্রকাশ করা হয় না।",
     share: "শেয়ার করুন",
     copied: "কপি হয়েছে",
-    footer: "Waki-এর মায়ের চিকিৎসার জন্য ব্যক্তিগত তহবিল সংগ্রহ।",
+    care: "একজন মায়ের মুখে\nআবার হাসি ফোটার আশায়।",
+    careSub: "বন্ধুত্ব থেকে একটি উদ্যোগ",
     brand: "Stand with Waki",
   },
   en: {
@@ -157,6 +158,7 @@ const text = {
         Our friend <strong>Waki As Sami</strong>’s mother is battling <strong>Stage IIIB breast cancer</strong>. Stand with his family for her surgery and ongoing treatment. Every contribution brings us closer to our <strong>Jan 15 goal of ৳12 lakh</strong>.
       </>
     ),
+    small: "No contribution is too small. Every bit of support matters.",
     storyHeading: "Story",
     storyLead: "Beside our friend.\nFor his mother.",
     aboutSummary: (
@@ -202,7 +204,6 @@ const text = {
     othersLabel: "Others / CSEDU Representative",
     repName: "Dip Durlov",
     repDetails: "CSE, University of Dhaka · 27th Batch",
-    call: "Call Waki",
     faqHeading: "Questions",
     faqLead: "Clear answers",
     faq1: "How does the total update?",
@@ -226,7 +227,8 @@ const text = {
       "Yes. Optional details are only asked after payment completes and can be skipped anytime. Donor information is never published.",
     share: "Share appeal",
     copied: "Copied",
-    footer: "A personal fundraiser for Waki’s mother’s treatment.",
+    care: "For the hope of seeing\na mother smile again.",
+    careSub: "An initiative born from friendship",
     brand: "Stand with Waki",
   },
 };
@@ -238,6 +240,11 @@ export default function Fundraiser() {
   const { summary } = useCampaignSummary();
   const [storyOpen, setStoryOpen] = useState(false);
   const storyPanelRef = useRef<HTMLDivElement | null>(null);
+  const storyRef = useRef<HTMLElement | null>(null);
+  const heroActionsRef = useRef<HTMLDivElement | null>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
+  const floatingRef = useRef<HTMLDivElement | null>(null);
+  const [showFloating, setShowFloating] = useState(false);
   const [copied, setCopied] = useState(false);
 
   // Reveal story details automatically if browser "Find in page" matches inside it.
@@ -247,6 +254,43 @@ export default function Fundraiser() {
     const onBeforeMatch = () => setStoryOpen(true);
     panel.addEventListener("beforematch", onBeforeMatch);
     return () => panel.removeEventListener("beforematch", onBeforeMatch);
+  }, []);
+
+  // Show the floating action bar only after scrolling toward the story section or past hero actions.
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const storyTop =
+        storyRef.current?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY;
+      const actionsBottom =
+        heroActionsRef.current?.getBoundingClientRect().bottom ??
+        Number.POSITIVE_INFINITY;
+      const next =
+        window.scrollY > 120 &&
+        (storyTop <= window.innerHeight * 0.65 || actionsBottom <= 24);
+      setShowFloating((prev) => {
+        if (
+          prev &&
+          !next &&
+          floatingRef.current?.contains(document.activeElement)
+        ) {
+          mainRef.current?.focus({ preventScroll: true });
+        }
+        return next;
+      });
+    };
+    const onScrollOrResize = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScrollOrResize, { passive: true });
+    window.addEventListener("resize", onScrollOrResize, { passive: true });
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScrollOrResize);
+      window.removeEventListener("resize", onScrollOrResize);
+    };
   }, []);
 
   // Preserve payment-gateway return URLs (`/?payment=<uuid>`) by routing to `/donate`.
@@ -284,12 +328,12 @@ export default function Fundraiser() {
       </a>
       <SiteHeader lang={lang} setLang={setLang} storyHref="#story" />
 
-      <main id="main">
+      <main id="main" ref={mainRef} tabIndex={-1}>
         <section className="hero wrap">
           <div className="hero-copy">
             <h1>{t.headline}</h1>
             <p className="intro">{t.intro}</p>
-            <div className="hero-actions">
+            <div className="hero-actions" ref={heroActionsRef}>
               <Link href="/donate" className="button primary">
                 {t.donateNav}
                 <Icon name="arrow" />
@@ -304,7 +348,13 @@ export default function Fundraiser() {
           <FundraisingProgress summary={summary} lang={lang} />
         </section>
 
-        <section className="story wrap" id="story">
+        <div className="gentle-band">
+          <div className="wrap">
+            <p>{t.small}</p>
+          </div>
+        </div>
+
+        <section className="story wrap" id="story" ref={storyRef}>
           <div className="section-heading">
             <h2 className="story-word">{t.storyHeading}</h2>
             <p className="story-lead">{t.storyLead}</p>
@@ -366,10 +416,20 @@ export default function Fundraiser() {
           <div className="person-card">
             <h3>{t.waki}</h3>
             <p>{t.contactRole}</p>
-            <a href="tel:+8801857879754">
-              <Icon name="phone" />
-              +880 1857-879754
-            </a>
+            <div className="rep-links">
+              <a href="tel:+8801857879754">
+                <Icon name="phone" />
+                +880 1857-879754
+              </a>
+              <a href="tel:+8801572970707">
+                <Icon name="phone" />
+                +880 1572-970707
+              </a>
+              <a href="mailto:wakias9254@gmail.com">
+                <Icon name="mail" />
+                wakias9254@gmail.com
+              </a>
+            </div>
             <details className="contact-others">
               <summary>
                 <span>{t.othersLabel}</span>
@@ -477,15 +537,38 @@ export default function Fundraiser() {
           </span>
           <span>{t.brand}</span>
         </Link>
-        <p>{t.footer}</p>
-        <a href="tel:+8801857879754">{t.call} ↗</a>
+        <div className="care-art footer-care" aria-hidden="true">
+          <svg viewBox="0 0 350 190">
+            <path
+              className="art-arch"
+              d="M178 12C224 10 268 48 264 96C260 144 222 178 172 176C122 174 86 142 88 92C90 42 132 14 178 12Z"
+            />
+            <path
+              className="art-stem"
+              d="M174 192c-9-49 20-90 9-142m-5 78c-15-30-53-29-64-59 39-1 66 26 64 59Zm5-36c32-1 45-28 47-47-32 6-48 23-47 47Z"
+            />
+            <path
+              className="art-flower"
+              d="M183 58c-26-4-33-27-20-30-3-25 21-29 25-12 22-19 40 1 22 14 21 11 10 33-9 21-1 20-21 22-18 7Z"
+            />
+            <path className="art-ground" d="M29 190h294" />
+          </svg>
+          <div>
+            <p>{t.care}</p>
+            <small>{t.careSub}</small>
+          </div>
+        </div>
       </footer>
 
-      <div className="mobile-donate">
+      <div
+        ref={floatingRef}
+        className={`mobile-donate${showFloating ? " is-visible" : ""}`}
+      >
         <button
           type="button"
           className="button outline mobile-share"
           aria-label={copied ? t.copied : t.share}
+          title={copied ? t.copied : t.share}
           onClick={share}
         >
           <Icon name={copied ? "check" : "share"} />
