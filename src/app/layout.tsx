@@ -1,21 +1,29 @@
 import type { Metadata, Viewport } from "next";
+import { Atma } from "next/font/google";
 import "@fontsource-variable/noto-sans-bengali/wght.css";
 import "@fontsource-variable/noto-serif-bengali/wght.css";
 import "./globals.css";
+
+const atma = Atma({
+  weight: "500",
+  subsets: ["bengali", "latin"],
+  variable: "--font-atma",
+  display: "swap",
+});
 export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL || "https://stand-with-waki.vercel.app"
   ),
   title: "Waki-এর মায়ের চিকিৎসায় পাশে দাঁড়ান | Stand with Waki",
   description:
-    "Waki As Sami-এর মায়ের ক্যানসার চিকিৎসার জন্য সহযোগিতা করুন। A personal fundraiser supporting treatment for Waki As Sami’s mother.",
+    "Waki As Sami-এর মায়ের ক্যানসার চিকিৎসায় সহযোগিতা করুন। প্রথম লক্ষ্য ১৫ জানুয়ারির মধ্যে ৳১২ লাখ।",
   robots: { index: false, follow: false },
   alternates: { canonical: "/" },
   openGraph: {
     url: "/",
     title: "A little support. A lot of hope. | Stand with Waki",
     description:
-      "Help us raise ৳5 lakh for Waki As Sami’s mother’s treatment. Every contribution matters.",
+      "First milestone: ৳12 lakh by Jan 15 for Waki As Sami’s mother’s treatment (৳5.50 lakh already collected).",
     type: "website",
     locale: "bn_BD",
     alternateLocale: ["en_US"],
@@ -25,7 +33,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Stand with Waki’s mother",
     description:
-      "A personal fundraiser for treatment. Our goal on this page: ৳5 lakh.",
+      "First milestone: ৳12 lakh by Jan 15 (৳5.50 lakh already collected).",
   },
   referrer: "no-referrer",
 };
@@ -41,7 +49,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="bn-BD">
+    <html lang="bn-BD" className={atma.variable}>
       <body>{children}</body>
     </html>
   );

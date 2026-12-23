@@ -43,7 +43,7 @@ export default function Image() {
           A personal fundraiser for a mother’s treatment.
         </div>
         <div style={{ display: "flex", fontSize: 25, color: "#176356" }}>
-          Goal: BDT 500,000 · Bangla & English · Secure donations
+          First milestone: BDT 1,200,000 by Jan 15 · ৳5.50L collected
         </div>
       </div>
     ),
