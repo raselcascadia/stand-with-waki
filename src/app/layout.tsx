@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   ),
   title: "Waki-এর মায়ের চিকিৎসায় পাশে দাঁড়ান | Stand with Waki",
   description:
-    "Waki As Sami-এর মায়ের ক্যানসার চিকিৎসায় সহযোগিতা করুন। প্রথম লক্ষ্য ১৫ জানুয়ারির মধ্যে ৳১২ লাখ।",
+    "Waki As Sami-এর মায়ের ব্রেস্ট ক্যানসারের চিকিৎসায় সহযোগিতা করুন। প্রথম লক্ষ্য ১৫ জানুয়ারির মধ্যে ৳১২ লাখ।",
   robots: { index: false, follow: false },
   alternates: { canonical: "/" },
   openGraph: {
