@@ -11,9 +11,11 @@ type CampaignTotal = { raised: string; goal: string; donations: number };
 
 export default function FundraisingProgress({
   summary,
+  stale = false,
   lang,
 }: {
   summary: CampaignTotal | null;
+  stale?: boolean;
   lang: Language;
 }) {
   const locale = lang === "bn" ? "bn-BD" : "en-BD";
@@ -34,7 +36,7 @@ export default function FundraisingProgress({
     ? PREEXISTING_OFFSET + serverRaised
     : PREEXISTING_OFFSET;
   const percentage = (totalRaised / goal) * 100;
-  const ringFill = Math.min(100, percentage);
+  const ringFill = hasLiveTotal ? Math.min(100, percentage) : 0;
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const percentNumber = new Intl.NumberFormat(locale, {
     maximumFractionDigits: percentage >= 1 ? 1 : 2,
@@ -56,8 +58,8 @@ export default function FundraisingProgress({
           aria-label={lang === "bn" ? "সংগৃহীত শতাংশ" : "Funded"}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-valuenow={Number(ringFill.toFixed(1))}
-          aria-valuetext={`${percentageText} ${
+          aria-valuenow={hasLiveTotal ? Number(ringFill.toFixed(1)) : undefined}
+          aria-valuetext={!hasLiveTotal ? undefined : `${percentageText} ${
             lang === "bn" ? "সংগৃহীত" : "funded"
           }`}
         >
@@ -74,7 +76,7 @@ export default function FundraisingProgress({
             />
           </svg>
           <div className="fund-ring-label">
-            <strong>{percentageText}</strong>
+            <strong>{hasLiveTotal ? percentageText : "—"}</strong>
           </div>
         </div>
         <div className="fund-summary">
@@ -82,8 +84,11 @@ export default function FundraisingProgress({
             {lang === "bn" ? "মোট সংগৃহীত" : "Raised"}
           </span>
           <strong className="fund-raised-amount" data-testid="raised-total">
-            {formatMoney(totalRaised, lang)}
+            {hasLiveTotal ? formatMoney(totalRaised, lang) : "—"}
           </strong>
+          {stale && <small role="status">{hasLiveTotal
+            ? (lang === "bn" ? "সর্বশেষ পাওয়া হিসাব। আবার আপডেটের চেষ্টা চলছে।" : "Last known total. Retrying the update.")
+            : (lang === "bn" ? "লাইভ হিসাব পাওয়া যায়নি। আবার চেষ্টা চলছে।" : "Live total unavailable. Retrying.")}</small>}
           <div className="fund-meta">
             <div>
               <span>{lang === "bn" ? "লক্ষ্য" : "Target"}</span>

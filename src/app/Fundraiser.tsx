@@ -237,7 +237,7 @@ export default function Fundraiser() {
   const router = useRouter();
   const [lang, setLang] = useLanguage();
   const t = text[lang];
-  const { summary } = useCampaignSummary();
+  const { summary, summaryError } = useCampaignSummary();
   const [storyOpen, setStoryOpen] = useState(false);
   const storyPanelRef = useRef<HTMLDivElement | null>(null);
   const storyRef = useRef<HTMLElement | null>(null);
@@ -345,7 +345,7 @@ export default function Fundraiser() {
             </div>
           </div>
 
-          <FundraisingProgress summary={summary} lang={lang} />
+          <FundraisingProgress summary={summary} lang={lang} stale={summaryError} />
         </section>
 
         <div className="gentle-band">

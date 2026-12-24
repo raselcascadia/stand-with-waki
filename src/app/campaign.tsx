@@ -160,15 +160,17 @@ export function useCampaignSummary() {
   const [isLocalPreview, setIsLocalPreview] = useState(false);
   const live = useRef(true);
 
+  const requestId = useRef(0);
   const refreshSummary = useCallback(async () => {
+    const id = ++requestId.current;
     try {
       const result = await api<Summary>("/summary");
-      if (live.current) {
+      if (live.current && id === requestId.current) {
         setSummary(result);
         setSummaryError(false);
       }
     } catch {
-      if (live.current) setSummaryError(true);
+      if (live.current && id === requestId.current) setSummaryError(true);
     }
   }, []);
 
@@ -183,11 +185,19 @@ export function useCampaignSummary() {
       };
     }
     void refreshSummary();
-    const timer = setInterval(() => {
+    const onVisible = () => {
       if (document.visibilityState === "visible") void refreshSummary();
-    }, 30000);
+    };
+    const onRestore = (event: PageTransitionEvent) => {
+      if (event.persisted) onVisible();
+    };
+    const timer = setInterval(onVisible, 30000);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pageshow", onRestore);
     return () => {
       live.current = false;
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pageshow", onRestore);
       clearInterval(timer);
     };
   }, [refreshSummary]);
