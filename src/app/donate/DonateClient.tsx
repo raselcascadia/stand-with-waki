@@ -1,5 +1,6 @@
 "use client";
 
+import { reserveAttempt, releaseAttempt } from "./attempt";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
@@ -37,6 +38,13 @@ const text = {
     retry: "আবার চেষ্টা করুন",
     contact: "যোগাযোগ",
     receiptPending: "অনুদানের অবস্থা",
+    review:
+      "পেমেন্টটি যাচাই করা হচ্ছে। আবার টাকা পাঠাবেন না। রেফারেন্সটি কপি করে Waki-কে জানান।",
+    expired: "পেমেন্টের সময় শেষ হয়েছে। টাকা কেটে থাকলে আবার পেমেন্ট করবেন না।",
+    confirmRetry:
+      "আগের পেমেন্টে টাকা কাটেনি বলে নিশ্চিত? টাকা কেটে থাকলে বাতিল করুন এবং Waki-কে জানান।",
+    checkingLate:
+      "সর্বশেষ অবস্থা জানা যায়নি। আবার টাকা পাঠাবেন না। কিছুক্ষণ পর Status দেখুন।",
     receiptPaid: "পাশে থাকার জন্য ধন্যবাদ।",
     receiptPaidSub:
       "আপনার অনুদান নিশ্চিত হয়েছে এবং মোট সংগৃহীত হিসাবে যোগ হয়েছে।",
@@ -74,8 +82,7 @@ const text = {
     addDetails: "তথ্য দিন",
     emailError: "সঠিক Email ঠিকানা দিন অথবা ঘরটি খালি রাখুন।",
     phoneError: "৮–১৫ সংখ্যার সঠিক Phone number দিন অথবা ঘরটি খালি রাখুন।",
-    detailsSaveError:
-      "তথ্য পাঠানো যায়নি। আবার চেষ্টা করুন অথবা Skip করুন।",
+    detailsSaveError: "তথ্য পাঠানো যায়নি। আবার চেষ্টা করুন অথবা Skip করুন।",
     amountError:
       "৳১০ থেকে ৳৫,০০,০০০-এর মধ্যে একটি পরিমাণ লিখুন (সর্বোচ্চ দুই ঘর দশমিক)।",
     localPreviewError:
@@ -98,9 +105,15 @@ const text = {
     retry: "Try again",
     contact: "Contact",
     receiptPending: "Contribution status",
+    review:
+      "This payment needs review. Please do not pay again. Copy the reference and contact Waki.",
+    expired: "Checkout expired. If money was deducted, do not pay again.",
+    confirmRetry:
+      "Are you sure your previous payment was not debited? If you were charged, cancel and contact Waki.",
+    checkingLate:
+      "We could not confirm the latest status. Please check again before paying.",
     receiptPaid: "Thank you for standing beside them.",
-    receiptPaidSub:
-      "Your contribution is confirmed and included in the total.",
+    receiptPaidSub: "Your contribution is confirmed and included in the total.",
     receiptWaiting:
       "Waiting for confirmation. If you were debited, please do not pay again.",
     receiptFailed:
@@ -135,8 +148,7 @@ const text = {
     addDetails: "Add details",
     emailError: "Enter a valid email address or leave it blank.",
     phoneError: "Enter an 8–15 digit phone number or leave it blank.",
-    detailsSaveError:
-      "Could not submit details right now. Try again or skip.",
+    detailsSaveError: "Could not submit details right now. Try again or skip.",
     amountError:
       "Enter an amount from ৳10 to ৳500,000 with up to two decimal places.",
     localPreviewError:
@@ -179,6 +191,7 @@ export default function DonateClient() {
   const [copied, setCopied] = useState(false);
   const attemptReference = useRef<string | null>(null);
   const live = useRef(true);
+  const submitting = useRef(false);
   const receiptCheckInFlight = useRef(false);
 
   const money = (value: string | number) => formatMoney(value, lang);
@@ -187,7 +200,8 @@ export default function DonateClient() {
     live.current = true;
     const query = new URLSearchParams(window.location.search).get("payment");
     try {
-      const saved = query || localStorage.getItem(pendingKey);
+      const saved =
+        query && UUID.test(query) ? query : localStorage.getItem(pendingKey);
       if (saved && UUID.test(saved)) selectReference(saved);
     } catch {
       if (query && UUID.test(query)) selectReference(query);
@@ -230,14 +244,11 @@ export default function DonateClient() {
       if (!live.current || currentReceiptReference.current !== activeReference)
         return;
       setReceipt(result);
+      setError("");
       setReceiptError(false);
       setReceiptMissing(false);
       if (result.status === "PAID") {
-        try {
-          localStorage.removeItem(pendingKey);
-        } catch {
-          /* Storage is optional. */
-        }
+        releaseAttempt(pendingKey, activeReference);
         void refreshSummary();
       }
     } catch (err) {
@@ -257,12 +268,20 @@ export default function DonateClient() {
   useEffect(() => {
     if (!activeReference || receipt?.status === "PAID") return;
     void checkReceipt();
-    let ticks = 0;
-    const timer = setInterval(() => {
-      if (++ticks >= 30) clearInterval(timer);
-      else if (document.visibilityState === "visible") void checkReceipt();
-    }, 4000);
-    return () => clearInterval(timer);
+    const visibleCheck = () => {
+      if (document.visibilityState === "visible") void checkReceipt();
+    };
+    const timer = setInterval(
+      visibleCheck,
+      receipt?.status === "PENDING" || !receipt ? 16000 : 60000
+    );
+    document.addEventListener("visibilitychange", visibleCheck);
+    window.addEventListener("pageshow", visibleCheck);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", visibleCheck);
+      window.removeEventListener("pageshow", visibleCheck);
+    };
   }, [activeReference, checkReceipt, receipt?.status]);
 
   const checkout = (url: string) => {
@@ -284,7 +303,7 @@ export default function DonateClient() {
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (busy) return;
+    if (busy || submitting.current) return;
     const normalized = normalizeDigits(amount.trim());
     if (
       !/^\d+(?:\.\d{1,2})?$/.test(normalized) ||
@@ -298,9 +317,29 @@ export default function DonateClient() {
       setError(t.localPreviewError);
       return;
     }
-    const reference = attemptReference.current || crypto.randomUUID();
-    attemptReference.current = reference;
+    submitting.current = true;
     setBusy(true);
+    let reservation;
+    try {
+      reservation = await reserveAttempt(
+        pendingKey,
+        UUID,
+        attemptReference.current
+      );
+    } catch {
+      setBusy(false);
+      submitting.current = false;
+      setError(t.networkError);
+      return;
+    }
+    const { reference } = reservation;
+    if (!reservation.submit) {
+      selectReference(reference);
+      setBusy(false);
+      submitting.current = false;
+      return;
+    }
+    attemptReference.current = reference;
     setError("");
     try {
       const result = await api<Receipt>("/checkouts", {
@@ -312,31 +351,18 @@ export default function DonateClient() {
           ...CHECKOUT_PLACEHOLDERS,
         }),
       });
-      try {
-        localStorage.setItem(pendingKey, reference);
-      } catch {
-        /* Receipt still works without storage. */
-      }
       setReceipt(result);
       selectReference(reference);
       if (result.status === "PAID") {
-        try {
-          localStorage.removeItem(pendingKey);
-        } catch {
-          /* Optional. */
-        }
+        releaseAttempt(pendingKey, reference);
         void refreshSummary();
       }
       if (result.checkoutUrl) checkout(result.checkoutUrl);
     } catch {
       setError(t.networkError);
       selectReference(reference);
-      try {
-        localStorage.setItem(pendingKey, reference);
-      } catch {
-        /* Optional. */
-      }
     } finally {
+      submitting.current = false;
       if (live.current) setBusy(false);
     }
   };
@@ -444,25 +470,50 @@ export default function DonateClient() {
     setReceiptMissing(false);
     setError("");
     attemptReference.current = null;
-    try {
-      localStorage.removeItem(pendingKey);
-    } catch {
-      /* Optional. */
-    }
+    if (activeReference) releaseAttempt(pendingKey, activeReference);
     if (goHome) router.push("/");
     else window.history.replaceState(null, "", "/donate");
   };
 
-  const retryDonation = () => {
-    if (!receipt?.canRetry || !activeReference) return;
-    attemptReference.current = activeReference;
-    setAmount(receipt.amount);
-    selectReference(null);
-    setReceipt(null);
+  const retryDonation = async () => {
+    if (
+      !activeReference ||
+      !receipt ||
+      receiptCheckInFlight.current ||
+      !window.confirm(t.confirmRetry)
+    )
+      return;
+    receiptCheckInFlight.current = true;
+    setChecking(true);
     setError("");
-    setReceiptError(false);
-    setReceiptMissing(false);
-    window.history.replaceState(null, "", "/donate");
+    try {
+      const fresh = await api<Receipt>(
+        "/payments/" + encodeURIComponent(activeReference) + "/recheck",
+        { method: "POST" }
+      );
+      if (!live.current || currentReceiptReference.current !== activeReference)
+        return;
+      setReceipt(fresh);
+      if (fresh.status === "PAID") {
+        releaseAttempt(pendingKey, activeReference);
+        void refreshSummary();
+      } else if (fresh.canStartNew && receipt.canStartNew) {
+        leaveOrReset(false);
+      } else if (fresh.canRetry && receipt.canRetry) {
+        attemptReference.current = activeReference;
+        setAmount(fresh.amount);
+        selectReference(null);
+        setReceipt(null);
+        setReceiptError(false);
+        setReceiptMissing(false);
+        window.history.replaceState(null, "", "/donate");
+      } else setError(t.checkingLate);
+    } catch {
+      setError(t.checkingLate);
+    } finally {
+      receiptCheckInFlight.current = false;
+      setChecking(false);
+    }
   };
 
   const copyReference = async () => {
@@ -501,9 +552,7 @@ export default function DonateClient() {
                 <Icon name={receipt?.status === "PAID" ? "check" : "heart"} />
               </div>
               <h3>
-                {receipt?.status === "PAID"
-                  ? t.receiptPaid
-                  : t.receiptPending}
+                {receipt?.status === "PAID" ? t.receiptPaid : t.receiptPending}
               </h3>
               <p>
                 {!receipt
@@ -512,6 +561,10 @@ export default function DonateClient() {
                     : t.checking
                   : receipt.status === "PAID"
                   ? t.receiptPaidSub
+                  : receipt.status === "REVIEW_REQUIRED"
+                  ? t.review
+                  : receipt.status === "EXPIRED"
+                  ? t.expired
                   : ["FAILED", "CANCELLED"].includes(receipt.status)
                   ? t.receiptFailed
                   : t.receiptWaiting}
@@ -633,7 +686,8 @@ export default function DonateClient() {
                 </div>
               )}
 
-              {receipt?.checkoutUrl && (
+              {receiptError && receipt && <p role="alert">{t.checkingLate}</p>}
+              {receipt?.checkoutUrl && !receiptError && (
                 <button
                   type="button"
                   className="button primary full"
@@ -647,6 +701,7 @@ export default function DonateClient() {
                 <button
                   type="button"
                   className="button primary full"
+                  disabled={checking || receiptError}
                   onClick={retryDonation}
                 >
                   {t.retry}
@@ -669,8 +724,11 @@ export default function DonateClient() {
                 <button
                   type="button"
                   className="quiet receipt-back"
+                  disabled={checking}
                   onClick={() =>
-                    leaveOrReset(receipt?.status === "PAID" || receiptMissing)
+                    receipt?.canStartNew
+                      ? void retryDonation()
+                      : leaveOrReset(true)
                   }
                 >
                   {receipt?.status === "PAID" || receiptMissing
@@ -679,13 +737,20 @@ export default function DonateClient() {
                   <Icon name="arrow" />
                 </button>
               )}
+              {!receiptMissing &&
+                receipt?.status !== "PAID" &&
+                !receipt?.canStartNew && (
+                  <Link className="quiet receipt-back" href="/">
+                    {t.backAppeal}
+                  </Link>
+                )}
               <a className="contact-mini" href="tel:+8801857879754">
                 {t.contact}: +880 1857-879754
               </a>
             </section>
           ) : (
             <form onSubmit={submit}>
-              <fieldset disabled={busy}>
+              <fieldset disabled={busy || !!attemptReference.current}>
                 <legend>{t.choose}</legend>
                 <div className="amounts">
                   {[500, 1000, 2000, 5000].map((value) => (
